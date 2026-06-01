@@ -1,0 +1,170 @@
+services:
+  # ─── API Gateway (Public) ───
+  - type: web
+    name: taskflow-gateway
+    env: node
+    rootDir: gateway
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: GATEWAY_PORT
+        value: 10000
+      - key: JWT_SECRET
+        sync: false # Set this in Render Dashboard
+      - key: USER_SERVICE_HOST
+        value: taskflow-user-service.onrender.com
+      - key: USER_SERVICE_PORT
+        value: 443 # HTTPS for Render Web Services
+      - key: PROJECT_SERVICE_HOST
+        value: taskflow-project-service.onrender.com
+      - key: PROJECT_SERVICE_PORT
+        value: 443
+      - key: TASK_SERVICE_HOST
+        value: taskflow-task-service.onrender.com
+      - key: TASK_SERVICE_PORT
+        value: 443
+      - key: ANALYTICS_SERVICE_HOST
+        value: taskflow-analytics-service.onrender.com
+      - key: ANALYTICS_SERVICE_PORT
+        value: 443
+      - key: NOTIFICATION_SERVICE_HOST
+        value: taskflow-notification-service.onrender.com
+      - key: NOTIFICATION_SERVICE_PORT
+        value: 443
+      - key: PAYMENT_SERVICE_HOST
+        value: taskflow-payment-service.onrender.com
+      - key: PAYMENT_SERVICE_PORT
+        value: 443
+
+  # ─── Microservices (Deployed as Web Services for Free Tier support) ───
+  - type: web
+    name: taskflow-user-service
+    env: node
+    rootDir: services/user-service
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: USER_SERVICE_PORT
+        value: 10000
+      - key: MONGODB_URI
+        sync: false
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: taskflow-redis
+          property: connectionString
+      - key: JWT_SECRET
+        sync: false
+      - key: REFRESH_TOKEN_SECRET
+        sync: false
+
+  - type: web
+    name: taskflow-project-service
+    env: node
+    rootDir: services/project-service
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: PROJECT_SERVICE_PORT
+        value: 10000
+      - key: MONGODB_URI
+        sync: false
+      - key: RABBITMQ_URL
+        sync: false # Set in Dashboard (e.g., CloudAMQP)
+
+  - type: web
+    name: taskflow-task-service
+    env: node
+    rootDir: services/task-service
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: TASK_SERVICE_PORT
+        value: 10000
+      - key: MONGODB_URI
+        sync: false
+      - key: RABBITMQ_URL
+        sync: false
+
+  - type: web
+    name: taskflow-analytics-service
+    env: node
+    rootDir: services/analytics-service
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: ANALYTICS_SERVICE_PORT
+        value: 10000
+      - key: MONGODB_URI
+        sync: false
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: taskflow-redis
+          property: connectionString
+      - key: PROJECT_SERVICE_HOST
+        value: taskflow-project-service.onrender.com
+      - key: PROJECT_SERVICE_PORT
+        value: 443
+      - key: TASK_SERVICE_HOST
+        value: taskflow-task-service.onrender.com
+      - key: TASK_SERVICE_PORT
+        value: 443
+      - key: USER_SERVICE_HOST
+        value: taskflow-user-service.onrender.com
+      - key: USER_SERVICE_PORT
+        value: 443
+      - key: PAYMENT_SERVICE_HOST
+        value: taskflow-payment-service.onrender.com
+      - key: PAYMENT_SERVICE_PORT
+        value: 443
+
+  - type: web
+    name: taskflow-notification-service
+    env: node
+    rootDir: services/notification-service
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: NOTIFICATION_SERVICE_PORT
+        value: 10000
+      - key: MONGODB_URI
+        sync: false
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: taskflow-redis
+          property: connectionString
+
+  - type: web
+    name: taskflow-payment-service
+    env: node
+    rootDir: services/payment-service
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: PAYMENT_SERVICE_PORT
+        value: 10000
+      - key: MONGODB_URI
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+
+  # ─── Frontend ───
+  - type: web
+    name: taskflow-frontend
+    env: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: ./dist
+    envVars:
+      - key: VITE_API_URL
+        value: https://taskflow-gateway.onrender.com/api
+
+  # ─── Redis (Managed by Render) ───
+  - type: redis
+    name: taskflow-redis
+    ipAllowList: [] # Allows access from anywhere in Render
+    plan: free

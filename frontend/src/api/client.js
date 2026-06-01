@@ -4,7 +4,7 @@
 
 class ApiClient {
   constructor() {
-    this.baseUrl = '/api';
+    this.baseUrl = import.meta.env.VITE_API_URL || '/api';
     this.token = localStorage.getItem('taskflow_token');
   }
 
