@@ -1,0 +1,134 @@
+services:
+  mongodb:
+    image: mongo:latest
+    ports:
+      - "27017:27017"
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+
+
+  gateway:
+    build: ./gateway
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=development
+      - USER_SERVICE_HOST=user-service
+      - PROJECT_SERVICE_HOST=project-service
+      - TASK_SERVICE_HOST=task-service
+      - ANALYTICS_SERVICE_HOST=analytics-service
+      - NOTIFICATION_SERVICE_HOST=notification-service
+      - PAYMENT_SERVICE_HOST=payment-service
+      - JWT_SECRET=${JWT_SECRET}
+    depends_on:
+      - user-service
+      - project-service
+      - task-service
+      - analytics-service
+      - notification-service
+      - payment-service
+
+  user-service:
+    build: ./services/user-service
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=development
+      - RABBITMQ_URL=amqp://rabbitmq
+      - REDIS_URL=redis://redis:6379
+      - MONGODB_URI=mongodb://mongodb:27017/taskflow
+      - JWT_SECRET=${JWT_SECRET}
+      - REFRESH_TOKEN_SECRET=${REFRESH_TOKEN_SECRET}
+    depends_on:
+      - mongodb
+      - redis
+      - rabbitmq
+
+  project-service:
+    build: ./services/project-service
+    ports:
+      - "3002:3002"
+    environment:
+      - NODE_ENV=development
+      - RABBITMQ_URL=amqp://rabbitmq
+      - MONGODB_URI=mongodb://mongodb:27017/taskflow
+      - NOTIFICATION_SERVICE_HOST=notification-service
+      - PAYMENT_SERVICE_HOST=payment-service
+      - TASK_SERVICE_HOST=task-service
+    depends_on:
+      - mongodb
+      - rabbitmq
+
+  task-service:
+    build: ./services/task-service
+    ports:
+      - "3003:3003"
+    environment:
+      - NODE_ENV=development
+      - RABBITMQ_URL=amqp://rabbitmq
+      - MONGODB_URI=mongodb://mongodb:27017/taskflow
+      - NOTIFICATION_SERVICE_HOST=notification-service
+      - PAYMENT_SERVICE_HOST=payment-service
+    depends_on:
+      - mongodb
+      - rabbitmq
+
+  analytics-service:
+    build: ./services/analytics-service
+    ports:
+      - "3004:3004"
+    environment:
+      - NODE_ENV=development
+      - REDIS_URL=redis://redis:6379
+      - MONGODB_URI=mongodb://mongodb:27017/taskflow
+      - PROJECT_SERVICE_HOST=project-service
+      - TASK_SERVICE_HOST=task-service
+      - USER_SERVICE_HOST=user-service
+      - PAYMENT_SERVICE_HOST=payment-service
+      - GATEWAY_HOST=gateway
+    depends_on:
+      - mongodb
+      - redis
+
+  notification-service:
+    build: ./services/notification-service
+    ports:
+      - "3005:3005"
+    environment:
+      - NODE_ENV=development
+      - REDIS_URL=redis://redis:6379
+      - MONGODB_URI=mongodb://mongodb:27017/taskflow
+    depends_on:
+      - mongodb
+      - redis
+
+  payment-service:
+    build: ./services/payment-service
+    ports:
+      - "3007:3007"
+    environment:
+      - NODE_ENV=development
+      - MONGODB_URI=mongodb://mongodb:27017/taskflow
+      - RAZORPAY_KEY_ID=${RAZORPAY_KEY_ID}
+      - RAZORPAY_KEY_SECRET=${RAZORPAY_KEY_SECRET}
+    depends_on:
+      - mongodb
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "5173:5173"
+    environment:
+      - NODE_ENV=development
+      - VITE_PROXY_TARGET=http://gateway:3000
+    depends_on:
+      - gateway

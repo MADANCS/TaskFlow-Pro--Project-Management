@@ -1,0 +1,22 @@
+{
+  "name": "taskflow-pro",
+  "version": "1.0.0",
+  "description": "TaskFlow Pro - Modern Full Stack Microservices Platform",
+  "private": true,
+  "scripts": {
+    "start": "npm run dev",
+    "dev": "concurrently --kill-others-on-fail -n \"GW,USER,PROJ,TASK,ANALYTICS,NOTIF,PAY,FRONTEND\" -c \"yellow,blue,green,magenta,cyan,red,orange,white\" \"npm run dev:gateway\" \"npm run dev:user\" \"npm run dev:project\" \"npm run dev:task\" \"npm run dev:analytics\" \"npm run dev:notification\" \"npm run dev:payment\" \"npm run dev:frontend\"",
+    "dev:gateway": "cd gateway && node server.js",
+    "dev:user": "cd services/user-service && node server.js",
+    "dev:project": "cd services/project-service && node server.js",
+    "dev:task": "cd services/task-service && node server.js",
+    "dev:analytics": "cd services/analytics-service && node server.js",
+    "dev:notification": "cd services/notification-service && node server.js",
+    "dev:payment": "cd services/payment-service && node server.js",
+    "dev:frontend": "cd frontend && npx vite --host",
+    "install:all": "npm install && cd gateway && npm install && cd ../services/user-service && npm install && cd ../project-service && npm install && cd ../task-service && npm install && cd ../analytics-service && npm install && cd ../notification-service && npm install && cd ../payment-service && npm install && cd ../../frontend && npm install"
+  },
+  "dependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
